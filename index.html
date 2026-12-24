@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Under the lake: the hidden wave in Loch Ness</title>
+<meta name="description" content="There is something huge under Loch Ness. It is a wave. Blow some wind, let go, and watch the water below keep swinging for days.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="There is something huge under Loch Ness">
+<meta property="og:description" content="It is a wave. Blow some wind, let go, and watch the water below keep swinging for days.">
+<meta property="og:image" content="https://omidabduli.github.io/under-the-lake/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23173f4c'/%3E%3Cpath d='M0 13C8 5 12 9 16 15s10 9 16 3' fill='none' stroke='%23d97757' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/lake.css">
+</head>
+<body>
+<main>
+  <section class="scene" id="scene" aria-label="Simulation of Loch Ness, cut open along its length">
+    <canvas id="picture" aria-hidden="true"></canvas>
+    <canvas id="ink" aria-hidden="true"></canvas>
+
+    <header class="words">
+      <h1>There is something huge under Loch Ness.</h1>
+      <p>It is a wave, and the surface hardly shows it.</p>
+    </header>
+
+    <dl class="numbers">
+      <div><dt>Surface moves</dt><dd id="surface">0 mm</dd></div>
+      <div><dt>Deep water moves</dt><dd id="wave">0 m</dd></div>
+      <div><dt>Water on top</dt><dd id="skin">11.3 °C</dd></div>
+    </dl>
+
+    <div class="lake" id="lake"></div>
+
+    <div class="control">
+      <label for="wind" id="caption">Drag to blow.</label>
+      <input type="range" id="wind" min="-20" max="20" step="1" value="0" aria-describedby="speed">
+      <div class="under"><output id="speed" for="wind">Calm</output><span id="clock"></span><button type="button" id="restart">Start again</button></div>
+    </div>
+    <p class="purpose">An educational simulation, made for presentation. Not for engineering or safety decisions.</p>
+  </section>
+
+  <article class="we-shell notes">
+    <div class="we-prose">
+      <h2>The wave nobody sees</h2>
+      <p>For part of the year, Loch Ness is two lakes: a warmer layer lying on cold, heavier water. The glowing sheet is where they meet.</p>
+      <p>Wind pushes the warm water to one end, and the cold water rises at the other. When the wind drops, everything slides back, goes too far, and returns. The two layers weigh almost the same, so the swing is enormous and very slow, and the surface barely shows it.</p>
+      <p>These waves were discovered here in 1904. Some have been more than 40 metres high.</p>
+
+      <h2>What the sun does</h2>
+      <p>By day the sun warms the top of the loch. At night, and in every wind, the water gives that heat back to the air. You can watch the temperature follow, but only by tenths of a degree: there is too much water to warm in one day. That is why the cold layer below stays cold, and why the wave can exist at all.</p>
+
+      <h2>Is it right?</h2>
+      <p>One full swing takes 61.5 hours in this simulation. Wave theory gives 62.0 hours for the same water. In the real loch, about 54 hours was measured in August 1984, in a week with warmer water.</p>
+      <p>Blow a gale and the smooth swing turns into a steep front that runs the length of the loch. Nobody drew that. It comes out of the equations, and it has been measured in Loch Ness too.</p>
+
+      <h2>What it leaves out</h2>
+      <p>The loch is <span id="stretch">many</span> times longer than it looks here, compared with its depth. The bed is simplified, the wind blows equally along the whole loch, and the rivers and the turning of the Earth are left out. The weather is an invented, half-cloudy day at the end of September, the same every day.</p>
+
+      <h2>What it is for</h2>
+      <p>This is an educational project, made to show and explain, and for presentation purposes only. It is not a forecast and not a tool for engineering, safety or navigation decisions. It has no connection with the Loch Ness Project or any authority.</p>
+      <p>The temperatures and the currents are simulated, and the sun rises and sets at the right hours. The hills, the boat, and where the sun stands in the picture are only there to make it nice to look at. The daily warming is coloured more strongly than it is, so that you can see it.</p>
+
+      <p class="sources">Measurements: <a href="http://lochnessproject.org/ARCHIVE%20ROOM/papershtml/LOCH_NESS_scottish_naturalist.HTM">Shine and Martin, 1988</a> and the <a href="https://www.lochnessproject.org/explore_loch_ness/underwater/loch_ness_thermocline_wave.htm">Loch Ness Project</a>. The code and its tests are <a href="https://github.com/omidabduli/under-the-lake">on GitHub</a>. Made by Omid Abduli.</p>
+    </div>
+  </article>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

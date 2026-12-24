@@ -1,0 +1,14 @@
+{
+  "name": "under-the-lake",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The hidden wave under Loch Ness. An educational simulation in the browser.",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8080"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
