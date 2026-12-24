@@ -1,4 +1,4 @@
-import { LOCH, START_HOUR, bed, sunHeight, airTemperature } from './loch.js';
+import { LOCH, MIDDLE, START_HOUR, bed, sunHeight, airTemperature } from './loch.js';
 import { Scene } from './scene.js';
 
 const HOURS_PER_SECOND = 3;
@@ -97,6 +97,8 @@ function numbers() {
   $('surface').textContent = `${mm < 0.5 ? 0 : Math.round(mm)} mm`;
   $('wave').textContent = `${Math.round(state.wave)} m`;
   const total = START_HOUR + state.hours, hour = total % 24;
+  $('epi').querySelector('i').textContent = `${state.mixed.toFixed(1)} °C`;
+  $('hypo').querySelector('i').textContent = `${state.deep.toFixed(1)} °C`;
   $('skin').textContent = `${state.skin.toFixed(1)} °C`;
   $('clock').textContent = `Day ${Math.floor(total / 24) + 1}, ${String(Math.floor(hour)).padStart(2, '0')}:00. Air ${Math.round(airTemperature(hour))} °C`;
   const text = state.stirred ? 'You have mixed the whole loch.'
@@ -105,6 +107,45 @@ function numbers() {
     : 'Drag to blow.';
   if (text !== shown) $('caption').textContent = shown = text;
 }
+
+// ---------- names of the layers ----------
+/** Depth of the thermocline in pixels below the surface, at a place along the loch (0 to 1). */
+function lineAt(x) {
+  const { nx, nz, heat } = state, i = Math.min(nx - 1, (x * nx) | 0);
+  for (let j = nz - 1; j > 0; j--) {
+    const a = heat[i * nz + j], b = heat[i * nz + j - 1];
+    if (a < MIDDLE) return 0;
+    if (b < MIDDLE) return ((nz - j - 0.5 + (a - MIDDLE) / (a - b)) / nz) * box.h;
+  }
+  return box.h;
+}
+/** A name sits in one of a few places. When its layer gets too thin there, it fades and moves to a better one. */
+class Name {
+  constructor(id, places, fit) { Object.assign(this, { el: $(id), places, fit, at: 0, y: null, hiddenFor: 1 }); }
+  update(dt) {
+    let spot = this.fit(this.places[this.at]);
+    if (!spot) {
+      this.el.style.opacity = 0; this.hiddenFor += dt;
+      if (this.hiddenFor < 0.3) return;
+      const next = this.places.findIndex((x) => this.fit(x));
+      if (next < 0) return;
+      this.at = next; this.y = null; spot = this.fit(this.places[next]);
+    }
+    this.hiddenFor = 0;
+    this.y = this.y === null ? spot.y : this.y + (spot.y - this.y) * Math.min(1, dt * 6);
+    this.el.classList.toggle('tight', !!spot.tight);
+    this.el.style.transform = `translate(${(this.places[this.at] * box.w).toFixed(1)}px, ${this.y.toFixed(1)}px) translate(-50%, ${spot.hang ? '0' : '-50%'})`;
+    this.el.style.opacity = 1;
+  }
+}
+const one = small ? 24 : 32, two = small ? 40 : 50; // room for one or two lines, in pixels
+const names = [
+  new Name('epi', small ? [0.7, 0.3, 0.5] : [0.78, 0.2, 0.5], (x) => { const d = lineAt(x); return d > one && { y: d / 2, tight: d < two + 14 }; }),
+  new Name('meta', small ? [0.27, 0.66] : [0.3, 0.7], (x) => { // not where the front is passing
+    const d = lineAt(x); if (Math.max(Math.abs(lineAt(x - 0.09) - d), Math.abs(lineAt(x + 0.09) - d)) > 16) return false;
+    return d > 6 && d < box.h * 0.6 - two * 1.6 && { y: d + 9, hang: true }; }),
+  new Name('hypo', [0.5], () => ({ y: box.h * 0.62 })),
+];
 
 // ---------- sun and moon ----------
 const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -228,6 +269,7 @@ function frame(now) {
   if (!still || running) clock += dt;
   picture.draw({ box, view, horizon, ratio: detail, time: clock, wind: breeze, steps, ...light() });
   drawInk(dt, clock * 1000);
+  for (const n of names) n.update(dt);
   // A slow graphics chip gets a coarser picture instead of a jerky one.
   slow += dt; if (++counted === 40) {
     if (slow / 40 > 0.024 && detail > 0.6) { detail *= 0.8; steps = Math.max(16, Math.round(steps * 0.85)); fit(); }

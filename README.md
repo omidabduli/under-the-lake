@@ -4,7 +4,7 @@ There is something huge under Loch Ness. It is a wave.
 
 ![Wind blows over Loch Ness, stops, and the cold water below keeps swinging](demo.gif)
 
-For part of the year, a warmer layer of water lies on the cold, deep water of the loch. Wind pushes the warm layer to one end. When the wind drops, the two layers swing back and forth for days, by tens of metres, while the surface barely moves. This was discovered in Loch Ness in 1904.
+Loch Ness is a lake in Scotland, about 36 km long and up to 230 m deep. For part of the year its water lies in layers: a warm one on top (the epilimnion), a cold one below (the hypolimnion), and a thin one between them where the temperature drops quickly (the metalimnion). Wind pushes the warm layer to one end. When the wind drops, the two layers swing back and forth for days, by tens of metres, while the surface barely moves. This was discovered in Loch Ness in 1904.
 
 Drag to blow some wind, then let go. The sun rises and sets, and the temperature of the water follows it.
 

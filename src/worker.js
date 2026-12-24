@@ -20,17 +20,20 @@ function snapshot() {
     if (d > low) low = d;
   }
   for (let c = 0; c < T.length; c++) if (loch.wet[c]) { if (T[c] < coldest) coldest = T[c]; if (T[c] > warmest) warmest = T[c]; }
-  // Mean temperature of the top cell, and of the water 12 to 20 m down.
-  let skin = 0, mixed = 0, wetTops = 0, count = 0;
+  // Mean temperature of the top cell, of the warm layer 12 to 20 m down, and of the water below 130 m.
+  let skin = 0, mixed = 0, wetTops = 0, count = 0, deep = 0, deepCount = 0;
   for (let i = 0; i < nx; i++) {
     if (kb[i] < nz) { skin += T[i * nz + nz - 1]; wetTops++; }
-    for (let j = Math.max(kb[i], nz - Math.round(20 / loch.dz)); j < nz - Math.round(12 / loch.dz); j++) { mixed += T[i * nz + j]; count++; }
+    for (let j = Math.max(kb[i], nz - Math.round(20 / loch.dz)); j < nz - Math.round(12 / loch.dz); j++) {
+      if (T[i * nz + j] > MIDDLE) { mixed += T[i * nz + j]; count++; }
+    }
+    for (let j = kb[i]; j < nz - Math.round(130 / loch.dz); j++) { deep += T[i * nz + j]; deepCount++; }
   }
   const eta = loch.surface();
   let hi = -Infinity, lo = Infinity;
   for (const v of eta) { if (v > hi) hi = v; if (v < lo) lo = v; }
   return {
-    nx, nz, heat, along, up, hours: loch.time / 3600, skin: skin / wetTops, mixed: mixed / count,
+    nx, nz, heat, along, up, hours: loch.time / 3600, skin: skin / wetTops, mixed: count ? mixed / count : skin / wetTops, deep: deep / deepCount,
     wave: low > top ? low - top : 0, surface: hi - lo,
     stirred: warmest - coldest < 0.35 * (LOCH.warm - LOCH.cold),
   };
