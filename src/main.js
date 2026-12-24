@@ -1,5 +1,5 @@
-import { LOCH, MIDDLE, START_HOUR, bed, sunHeight, airTemperature } from './loch.js?v=202612242119';
-import { Scene } from './scene.js?v=202612242119';
+import { LOCH, MIDDLE, START_HOUR, bed, sunHeight, airTemperature } from './loch.js?v=202612242123';
+import { Scene } from './scene.js?v=202612242123';
 
 const HOURS_PER_SECOND = 3;
 const $ = (id) => document.getElementById(id);
@@ -57,7 +57,7 @@ watch.observe(scene); watch.observe($('lake')); // the lake also moves when the 
 resize();
 
 // ---------- the loch, in a worker ----------
-const worker = new Worker(new URL('./worker.js?v=202612242119', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('./worker.js?v=202612242123', import.meta.url), { type: 'module' });
 const pace = () => [(box.w / LOCH.length) * HOURS_PER_SECOND * 3600, (box.h / LOCH.depth) * HOURS_PER_SECOND * 3600]; // m/s to pixels per second
 let state = null, waiting = true, owed = 0, wind = 0, running = !still, restart = false;
 worker.onmessage = ({ data }) => { state = data; waiting = false; picture.setWater(data, ...pace()); numbers(); };
@@ -228,18 +228,7 @@ function drawInk(dt, now) {
     }
   }
 
-  // A boat that notices nothing, with a lamp.
-  const bx = box.x + box.w * (small ? 0.68 : 0.6), rock = Math.sin(now / 700) * (0.015 + 0.09 * Math.abs(breeze) / 20) + breeze * 0.004, by = box.y - 2;
-  pen.save(); pen.translate(bx, by); pen.rotate(rock); pen.fillStyle = DARK; pen.strokeStyle = DARK; pen.lineWidth = 1.4;
-  pen.beginPath(); pen.moveTo(-19, -6); pen.lineTo(20, -7); pen.quadraticCurveTo(16, 2, 10, 3); pen.lineTo(-13, 3); pen.quadraticCurveTo(-18, 0, -19, -6); pen.fill();
-  pen.beginPath(); pen.moveTo(0, -5); pen.lineTo(0, -46); pen.stroke();
-  pen.beginPath(); pen.moveTo(2, -44); pen.quadraticCurveTo(12 + breeze * 0.25, -24, 17, -11); pen.lineTo(2, -10); pen.fill();
-  pen.beginPath(); pen.moveTo(-2, -38); pen.quadraticCurveTo(-7 + breeze * 0.2, -22, -13, -11); pen.lineTo(-2, -10); pen.fill();
-  pen.globalCompositeOperation = 'lighter';
-  const lamp = pen.createRadialGradient(-16, -11, 0, -16, -11, 26);
-  lamp.addColorStop(0, 'rgba(255,214,150,0.95)'); lamp.addColorStop(0.12, 'rgba(255,190,110,0.5)'); lamp.addColorStop(1, 'rgba(255,170,90,0)');
-  pen.fillStyle = lamp; pen.fillRect(-42, -37, 52, 52);
-  pen.restore();
+  drawBoat(now);
 
   // Depths, written in the water along the right-hand shore.
   pen.font = '12px "JetBrains Mono", monospace'; pen.textAlign = 'right'; pen.textBaseline = 'middle'; pen.fillStyle = LAMP; pen.globalAlpha = 0.7;
@@ -253,6 +242,71 @@ function drawInk(dt, now) {
   pen.fillText('Fort Augustus', 20, foot); pen.textAlign = 'right'; pen.fillText('Inverness', view.w - 20, foot);
   pen.globalAlpha = 1;
 }
+
+// ---------- the boat: the current carries it, and visitors can pick it up ----------
+const boat = { x: small ? 0.68 : 0.6, v: 0, tilt: 0, lift: 0, held: null, el: $('boat') };
+const SHORE = small ? 0.12 : 0.07, clampX = (x) => Math.min(1 - SHORE, Math.max(SHORE, x));
+function moveBoat(dt) {
+  const { nx, nz, along } = state, was = boat.x;
+  if (boat.held === null && running) {
+    // The real current at the surface, slowed down so that the eye can follow.
+    const i = Math.min(nx - 1, (boat.x * nx) | 0), top = nz - 1;
+    const current = 0.5 * (along[i * nz + top] + along[(i + 1) * nz + top]) * pace()[0] / box.w;
+    boat.v += (0.16 * current - boat.v) * Math.min(1, dt * 1.6);
+    boat.x = clampX(boat.x + boat.v * dt);
+  } else if (dt > 0) boat.v += ((boat.x - boat.seen) / dt - boat.v) * Math.min(1, dt * 10);
+  boat.seen = boat.x;
+  // It leans when the hidden wave slopes below it, and stands a little higher where the warm layer is thick.
+  const here = lineAt(boat.x), slope = lineAt(clampX(boat.x + 0.02)) - lineAt(clampX(boat.x - 0.02));
+  boat.tilt += (Math.max(-0.2, Math.min(0.2, slope * 0.006)) + Math.max(-0.22, Math.min(0.22, boat.v * -0.7)) - boat.tilt) * Math.min(1, dt * 5);
+  boat.lift += (Math.max(-2, Math.min(5, (here - (LOCH.thermocline / LOCH.depth) * box.h) * 0.07)) - boat.lift) * Math.min(1, dt * 4);
+  boat.el.style.transform = `translate(${(boat.x * box.w).toFixed(1)}px, 0) translate(-50%, -78%)`;
+  if (Math.abs(boat.x - was) > 1e-5) boat.el.setAttribute('aria-valuenow', Math.round(boat.x * 100));
+}
+function drawBoat(now) {
+  const rough = Math.abs(breeze) / 20, wave = Math.sin(now / 480) + 0.5 * Math.sin(now / 290 + 1);
+  const bx = box.x + boat.x * box.w, by = box.y - 2 - boat.lift + wave * (0.5 + 2.2 * rough), size = small ? 1 : 1.2;
+
+  // Wake, when it moves.
+  const speed = Math.min(1, Math.abs(boat.v) * 7);
+  if (speed > 0.06) {
+    const back = -Math.sign(boat.v);
+    pen.lineWidth = 1.2; pen.strokeStyle = '#f6efe2';
+    for (let k = 0; k < 4; k++) {
+      const far = 18 + k * 15 + ((now / 40) % 15);
+      pen.globalAlpha = speed * 0.5 * (1 - far / 90);
+      if (pen.globalAlpha <= 0 || far > 86) continue;
+      pen.beginPath(); pen.moveTo(bx + back * far, box.y - 3); pen.lineTo(bx + back * (far + 10 + 14 * speed), box.y - 3 - far * 0.1); pen.stroke();
+    }
+    pen.globalAlpha = 1;
+  }
+
+  pen.save(); pen.translate(bx, by); pen.scale(size, size);
+  pen.rotate(Math.sin(now / 700) * (0.015 + 0.09 * rough) + breeze * 0.004 + boat.tilt);
+  pen.fillStyle = DARK; pen.strokeStyle = DARK; pen.lineWidth = 1.4;
+  pen.beginPath(); pen.moveTo(-19, -6); pen.lineTo(20, -7); pen.quadraticCurveTo(16, 2, 10, 3); pen.lineTo(-13, 3); pen.quadraticCurveTo(-18, 0, -19, -6); pen.fill();
+  pen.beginPath(); pen.moveTo(0, -5); pen.lineTo(0, -46); pen.stroke();
+  pen.beginPath(); pen.moveTo(2, -44); pen.quadraticCurveTo(12 + breeze * 0.25, -24, 17, -11); pen.lineTo(2, -10); pen.fill();
+  pen.beginPath(); pen.moveTo(-2, -38); pen.quadraticCurveTo(-7 + breeze * 0.2, -22, -13, -11); pen.lineTo(-2, -10); pen.fill();
+  pen.globalCompositeOperation = 'lighter';
+  const lamp = pen.createRadialGradient(-16, -11, 0, -16, -11, 26);
+  lamp.addColorStop(0, 'rgba(255,214,150,0.95)'); lamp.addColorStop(0.12, 'rgba(255,190,110,0.5)'); lamp.addColorStop(1, 'rgba(255,170,90,0)');
+  pen.fillStyle = lamp; pen.fillRect(-42, -37, 52, 52);
+  pen.restore();
+}
+boat.seen = boat.x;
+const placeBoat = (x) => { boat.x = clampX(x); boat.el.classList.add('used'); running = true; };
+boat.el.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  e.stopPropagation(); // the picture behind would start to blow
+  boat.held = e.clientX - boat.x * box.w; boat.el.setPointerCapture(e.pointerId); boat.el.classList.add('held');
+});
+boat.el.addEventListener('pointermove', (e) => { if (boat.held !== null) { e.stopPropagation(); placeBoat((e.clientX - boat.held) / box.w); } });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) boat.el.addEventListener(type, () => { if (boat.held !== null) boat.v = 0; boat.held = null; boat.el.classList.remove('held'); });
+boat.el.addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: -0.03, ArrowRight: 0.03 }[e.key];
+  if (step) { e.preventDefault(); placeBoat(boat.x + step); }
+});
 
 // ---------- every frame ----------
 let last = 0, opening = 0, visible = true, breeze = 0, clock = 0, slow = 0, counted = 0;
@@ -275,6 +329,7 @@ function frame(now) {
   breeze += (wind - breeze) * Math.min(1, dt * 3);
   if (!still || running) clock += dt;
   picture.draw({ box, view, horizon, ratio: detail, time: clock, wind: breeze, steps, ...light() });
+  moveBoat(dt);
   drawInk(dt, clock * 1000);
   for (const n of names) n.update(dt);
   // A slow graphics chip gets a coarser picture instead of a jerky one.

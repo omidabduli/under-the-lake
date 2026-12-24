@@ -6,7 +6,7 @@ There is something huge under Loch Ness. It is a wave.
 
 Loch Ness is a lake in Scotland, about 36 km long and up to 230 m deep. For part of the year its water lies in layers: a warm one on top (the epilimnion), a cold one below (the hypolimnion), and a thin one between them where the temperature drops quickly (the metalimnion). Wind pushes the warm layer to one end. When the wind drops, the two layers swing back and forth for days, by tens of metres, while the surface barely moves. This was discovered in Loch Ness in 1904.
 
-Drag to blow some wind, then let go. The sun rises and sets, and the temperature of the water follows it.
+Drag to blow some wind, then let go. The current carries the little boat, and you can pick it up and put it somewhere else. The sun rises and sets, and the temperature of the water follows it.
 
 > This is an educational project, made to show and explain, and for presentation purposes only. It is not a forecast and not a tool for engineering, safety or navigation decisions.
 
@@ -37,7 +37,7 @@ The page solves the equations of motion for a slice along the length of the loch
 
 ## What it leaves out
 
-The bed is simplified: the length and the greatest depth are real, the shape between them is not a survey. The wind is the same along the whole loch. The weather is an invented, half-cloudy day, the same every day. Rivers, the sides of the loch and the turning of the Earth are left out. The picture is stretched in height, the slice is drawn as if it were the same across the whole width, and the daily warming is coloured more strongly than it is so that it can be seen. The hills, the boat, and where the sun stands in the picture are decoration.
+The bed is simplified: the length and the greatest depth are real, the shape between them is not a survey. The wind is the same along the whole loch. The weather is an invented, half-cloudy day, the same every day. Rivers, the sides of the loch and the turning of the Earth are left out. The picture is stretched in height, the slice is drawn as if it were the same across the whole width, and the daily warming is coloured more strongly than it is so that it can be seen. The boat follows the simulated surface current at about a sixth of its speed. How it leans and bobs, the hills, and where the sun stands in the picture are decoration.
 
 ## Run it
 

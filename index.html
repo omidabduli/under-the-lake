@@ -11,9 +11,9 @@
 <meta property="og:image" content="https://omidabduli.github.io/under-the-lake/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23173f4c'/%3E%3Cpath d='M0 13C8 5 12 9 16 15s10 9 16 3' fill='none' stroke='%23d97757' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles/tokens.css?v=202612242119">
-<link rel="stylesheet" href="styles/components.css?v=202612242119">
-<link rel="stylesheet" href="styles/lake.css?v=202612242119">
+<link rel="stylesheet" href="styles/tokens.css?v=202612242123">
+<link rel="stylesheet" href="styles/components.css?v=202612242123">
+<link rel="stylesheet" href="styles/lake.css?v=202612242123">
 </head>
 <body>
 <main>
@@ -33,6 +33,7 @@
     </dl>
 
     <div class="lake" id="lake">
+      <div id="boat" role="slider" tabindex="0" aria-label="Boat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><span>Move me</span></div>
       <p class="layer" id="epi"><b>Epilimnion</b> <span><em>warm, light water</em> <i></i></span></p>
       <p class="layer" id="meta"><b>Metalimnion</b> <span>the glowing line</span></p>
       <p class="layer" id="hypo"><b>Hypolimnion</b> <span><em>cold, heavy water</em> <i></i></span></p>
@@ -75,12 +76,12 @@
 
       <h2>What it is for</h2>
       <p>This is an educational project, made to show and explain, and for presentation purposes only. It is not a forecast and not a tool for engineering, safety or navigation decisions. It has no connection with the Loch Ness Project or any authority.</p>
-      <p>The temperatures and the currents are simulated, and the sun rises and sets at the right hours. The hills, the boat, and where the sun stands in the picture are only there to make it nice to look at. The daily warming is coloured more strongly than it is, so that you can see it.</p>
+      <p>The temperatures and the currents are simulated, and the sun rises and sets at the right hours. The simulated current at the surface carries the boat, slowed down so that you can follow it. How it leans and bobs, the hills, and where the sun stands in the picture are only there to make it nice to look at. The daily warming is coloured more strongly than it is, so that you can see it.</p>
 
       <p class="sources">Measurements: <a href="http://lochnessproject.org/ARCHIVE%20ROOM/papershtml/LOCH_NESS_scottish_naturalist.HTM">Shine and Martin, 1988</a> and the <a href="https://www.lochnessproject.org/explore_loch_ness/underwater/loch_ness_thermocline_wave.htm">Loch Ness Project</a>. The code and its tests are <a href="https://github.com/omidabduli/under-the-lake">on GitHub</a>. Made by Omid Abduli.</p>
     </div>
   </article>
 </main>
-<script type="module" src="src/main.js?v=202612242119"></script>
+<script type="module" src="src/main.js?v=202612242123"></script>
 </body>
 </html>

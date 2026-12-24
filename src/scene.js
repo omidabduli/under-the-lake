@@ -3,12 +3,30 @@
 // The simulation is a slice along the loch. The picture gives that slice depth: every pixel sends a ray
 // from a camera just above the surface into the water, and the ray meets the same simulated temperatures
 // at any distance behind the glass. Temperatures and currents are simulated; light, sky and hills are not.
+const SHARED = `
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+float ridge(float x, float seed, float rough){ return fbm(vec2(x * rough + seed, seed * 1.7)) + .25 * noise(vec2(x * rough * 5., seed)); }
+float hill(float x, float n){ // height of one row of hills above the horizon, in page pixels; n: 0 far to 3 near
+  return min(max(horizon, 1.), 70. + .28 * view.x) * (.03 + (.36 - .055 * n) * pow(ridge(x / 900. + n * 3.1, 2.3 + n * 5.7, 1.2 + n * .7), 1.7)); }
+`;
+
 const VERT = `#version 300 es
-in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+precision highp float;
+in vec2 p; uniform vec2 view, sun, moon; uniform float horizon;
+flat out vec2 shown; // how much of the sun and of the moon stands clear of the hills, 0 to 1
+${SHARED}
+float clearOf(vec2 body, float size){
+  float top = 0.; for (float n = 0.; n < 4.; n++) top = max(top, hill(body.x, n));
+  return smoothstep(-size, size, horizon - body.y - top); }
+void main(){ gl_Position = vec4(p, 0., 1.); shown = vec2(clearOf(sun, 17.), clearOf(moon, 10.)); }`;
 
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2D;
 out vec4 color;
+flat in vec2 shown;
 uniform sampler2D heat, bed, flow;
 uniform vec2 grid, view; uniform vec4 lake; // lake: left, top, width, height of the front glass, in page pixels
 uniform float ratio, horizon, time, wind, gust, steps;
@@ -16,11 +34,7 @@ uniform vec2 sun, moon; // page pixels
 uniform float day, dusk, night, mixedT; // mixedT: temperature just below the skin of the water
 uniform vec3 dayTop, dayLow, nightTop, nightLow, skyTop, skyLow, glow, hills, warmLit, warmDark, coldLit, coldDark, ember, rock;
 
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
-
+${SHARED}
 float T(vec2 at){ return texture(heat, vec2(1. - at.y, at.x)).r; } // at: along the loch, down from the surface, both 0 to 1
 float smoothT(vec2 at){ // B-spline sampling, for the front glass and the slopes of the wave
   vec2 q = vec2(1. - at.y, at.x) * grid - .5, f = fract(q); q -= f;
@@ -31,7 +45,6 @@ float smoothT(vec2 at){ // B-spline sampling, for the front glass and the slopes
 }
 float floorAt(float x){ return texture(bed, vec2(x, .5)).r; }
 
-float ridge(float x, float seed, float rough){ return fbm(vec2(x * rough + seed, seed * 1.7)) + .25 * noise(vec2(x * rough * 5., seed)); }
 
 vec3 lowSky(){ return mix(mix(nightLow, skyLow, dusk), dayLow, day); }
 vec3 warmth(float x){ return glow * dusk * (.35 + .65 * exp(-pow((x - sun.x) / view.x * 2.4, 2.))); } // the colour near the sun when it is low
@@ -52,10 +65,9 @@ vec3 sky(vec2 p){ // p in page pixels; above the horizon
   c *= mix(.6, 1., smoothstep(.05, .5, p.y / view.y));                                      // darker behind the words
   c += mix(glow, vec3(1., .86, .58), day) * min(1.2, day + dusk) * (.42 * exp(-far / 34.) + .1 * exp(-far / 150.));
   c = mix(c, mix(vec3(1.5, 1., .62), vec3(1.7, 1.6, 1.3), day), min(1., day + dusk) * smoothstep(18., 15.5, length(p - sun)));
-  float s = p.x / 900.;
   for (int k = 0; k < 4; k++) { // four rows of hills, nearer ones darker and lower in the mist
     float n = float(k), far = 1. - n / 3.;
-    float h = min(unit, 70. + .28 * view.x) * (.03 + (.36 - .055 * n) * pow(ridge(s + n * 3.1, 2.3 + n * 5.7, 1.2 + n * .7), 1.7));
+    float h = hill(p.x, n);
     float edge = horizon - p.y - h, body = 1. - smoothstep(-.8, .8, edge);
     float lift = clamp((horizon - p.y) / max(h, 1.), 0., 1.);
     vec3 air = lowSky() + warmth(p.x) * .45, tone = mix(hills * (.5 + .5 * dusk + 2.2 * day), air, .1 + .5 * far);
@@ -77,7 +89,8 @@ vec3 surface(vec2 p){ // the loch seen from just above, between the horizon and 
   float facing = down / near;                                                               // steeper view: look into the water
   c = mix(c * .86, warmDark * (.25 + .9 * day + .5 * dusk), .5 * facing * facing);
   float path = exp(-pow((p.x - sun.x) / (60. + 150. * facing), 2.)), moonPath = exp(-pow((p.x - moon.x) / (26. + 70. * facing), 2.));
-  c += (mix(glow, vec3(1., .95, .8), day) * (day + dusk) * path * 1.1 + vec3(.6, .72, .85) * night * moonPath * .6) * smoothstep(.02, .36, r);
+  c += (mix(glow, vec3(1., .95, .8), day) * (day + dusk) * path * shown.x * 1.1 + vec3(.6, .72, .85) * night * moonPath * shown.y * .6) // a reflection needs something to reflect
+    * smoothstep(.02, .36, r);
   c += vec3(.75, .8, .8) * (.35 + .65 * day) * gust * .28 * smoothstep(.30, .46, r) * calm;                       // wind on the water
   return c;
 }

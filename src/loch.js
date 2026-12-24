@@ -4,7 +4,7 @@
 // deep basins with a gentle rise between them.
 // Temperatures are those reported for 29 September 1983 (Shine & Martin 1988): 11.3 °C above
 // a thermocline at 40 m. Deep water stays near 5.6 °C all year.
-import { LakeSlice, twoLayerPeriod, standingPeriod, waveSpeed2, waterDensity, G } from './engine.js?v=202612242119';
+import { LakeSlice, twoLayerPeriod, standingPeriod, waveSpeed2, waterDensity, G } from './engine.js?v=202612242123';
 
 export const LOCH = { length: 36200, depth: 230, warm: 11.3, cold: 5.6, thermocline: 40, thickness: 8 };
 export const MIDDLE = (LOCH.warm + LOCH.cold) / 2; // the isotherm that marks the thermocline

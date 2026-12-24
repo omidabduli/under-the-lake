@@ -1,5 +1,5 @@
 // Runs the loch away from the page, so drawing and scrolling stay smooth.
-import { createLoch, MIDDLE, LOCH } from './loch.js?v=202612242119';
+import { createLoch, MIDDLE, LOCH } from './loch.js?v=202612242123';
 
 let loch, grid;
 
