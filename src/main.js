@@ -1,5 +1,5 @@
-import { LOCH, MIDDLE, START_HOUR, bed, sunHeight, airTemperature } from './loch.js';
-import { Scene } from './scene.js';
+import { LOCH, MIDDLE, START_HOUR, bed, sunHeight, airTemperature } from './loch.js?v=202612242119';
+import { Scene } from './scene.js?v=202612242119';
 
 const HOURS_PER_SECOND = 3;
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,7 @@ try {
   })));
 }
 
-let view = { w: 1, h: 1 }, box = { x: 0, y: 0, w: 1, h: 1 }, horizon = 1, sky = 40, climb = 60;
+let view = { w: 1, h: 1 }, box = { x: 0, y: 0, w: 1, h: 1 }, horizon = 1, sky = 40, climb = 60, low = 50, textEnd = 0;
 let detail = Math.min(small ? 1.25 : 1.5, devicePixelRatio || 1), steps = small ? 24 : 44;
 function resize() {
   const r = scene.getBoundingClientRect(), l = $('lake').getBoundingClientRect(), sharp = Math.min(2, devicePixelRatio || 1);
@@ -35,11 +35,18 @@ function resize() {
   const words = Math.max(...[...scene.querySelectorAll('.words p, .numbers dd')].map((e) => e.getBoundingClientRect().bottom - r.top).filter((y) => y < box.y));
   horizon = box.y - Math.min(58, (box.y - words) * 0.42);
   climb = view.w > 760 ? Math.max(96, horizon * 0.35) : Math.max(56, horizon - words - 16); // clear of the hills, below the words
+  low = Math.min(climb, Math.max(30, horizon - words - 20));
+  textEnd = view.w > 760 ? lineEnd() - r.left : 0;
   sky = Math.max(12, box.y - words - 12); // room for the wind, clear of the words
   ink.width = Math.round(r.width * sharp); ink.height = Math.round(r.height * sharp);
   pen.setTransform(sharp, 0, 0, sharp, 0, 0);
   fit();
   $('stretch').textContent = `about ${Math.round((box.h / LOCH.depth) / (box.w / LOCH.length) / 5) * 5}`;
+}
+/** Right end of the line under the title: the sun and the moon stay low until they have passed it. */
+function lineEnd() {
+  const range = document.createRange(); range.selectNodeContents(scene.querySelector('.words p'));
+  return range.getBoundingClientRect().right;
 }
 function fit() {
   const c = $('picture');
@@ -50,7 +57,7 @@ watch.observe(scene); watch.observe($('lake')); // the lake also moves when the 
 resize();
 
 // ---------- the loch, in a worker ----------
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('./worker.js?v=202612242119', import.meta.url), { type: 'module' });
 const pace = () => [(box.w / LOCH.length) * HOURS_PER_SECOND * 3600, (box.h / LOCH.depth) * HOURS_PER_SECOND * 3600]; // m/s to pixels per second
 let state = null, waiting = true, owed = 0, wind = 0, running = !still, restart = false;
 worker.onmessage = ({ data }) => { state = data; waiting = false; picture.setWater(data, ...pace()); numbers(); };
@@ -151,11 +158,11 @@ const names = [
 const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Where they stand and how much light there is. The sun crosses the picture from left to right. */
 function light() {
-  const hour = (START_HOUR + state.hours) % 24, up = sunHeight(hour), top = climb;
+  const hour = (START_HOUR + state.hours) % 24, up = sunHeight(hour);
   const across = (h) => (0.1 + 0.8 * ((h - 6) / 12)) * view.w;
+  const place = (x, height) => ({ x, y: horizon - height * (low + (climb - low) * ease(textEnd + 10, textEnd + 130, x)) });
   return {
-    sun: { x: across(hour), y: horizon - (up / 0.505) * top },
-    moon: { x: across((hour + 12) % 24), y: horizon - (-up / 0.575) * top },
+    sun: place(across(hour), up / 0.505), moon: place(across((hour + 12) % 24), -up / 0.575),
     day: ease(0.02, 0.34, up), dusk: Math.exp(-(((up - 0.03) / 0.17) ** 2)), night: ease(0.02, -0.2, up), mixed: state.mixed,
   };
 }
